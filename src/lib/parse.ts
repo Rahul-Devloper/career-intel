@@ -12,6 +12,19 @@ export function normalizeText(raw: string): string {
     .trim();
 }
 
+/**
+ * Strips emails and phone numbers before anything is stored, embedded or sent
+ * to the LLM. They never help answer a career question, so there's no reason
+ * to ship them to a third-party API (data minimisation).
+ */
+export function redactContactInfo(text: string): string {
+  return text
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[email]")
+    .replace(/(?:\+?\d{1,3}[\s-]?)?(?:\(?\d{2,5}\)?[\s-]?)?\d{3,5}[\s-]?\d{4,5}\b/g, (match) =>
+      match.replace(/\D/g, "").length >= 10 ? "[phone]" : match,
+    );
+}
+
 function extensionOf(filename: string): string {
   const dot = filename.lastIndexOf(".");
   return dot === -1 ? "" : filename.slice(dot).toLowerCase();

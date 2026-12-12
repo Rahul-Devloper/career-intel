@@ -137,16 +137,43 @@ function tailAtWordBoundary(text: string, maxChars: number): string {
 
 export function chunkDocument(
   text: string,
-  opts: { maxChars?: number; overlapChars?: number } = {},
+  opts: { maxChars?: number; overlapChars?: number; minChars?: number } = {},
 ): Chunk[] {
   const maxChars = opts.maxChars ?? config.chunking.maxChars;
   const overlapChars = opts.overlapChars ?? config.chunking.overlapChars;
+  const minChars = opts.minChars ?? config.chunking.minChars;
 
-  const chunks: Chunk[] = [];
+  const pieces: Omit<Chunk, "index">[] = [];
   for (const section of splitIntoSections(text)) {
     for (const content of splitLongText(section.body, maxChars, overlapChars)) {
-      chunks.push({ section: section.title, index: chunks.length, content });
+      pieces.push({ section: section.title, content });
     }
   }
-  return chunks;
+
+  // Tiny pieces ("Education: UG: Any Graduate", a lone "Job description" line)
+  // make noisy search hits — and short generic text gets inflated similarity
+  // scores. Fold them into a neighbour, keeping the section name inline.
+  const merged: Omit<Chunk, "index">[] = [];
+  let carry = ""; // tiny leading piece waiting for a next piece to attach to
+  for (const piece of pieces) {
+    const prev = merged[merged.length - 1];
+    const inline = `${piece.section}: ${piece.content}`;
+    const content = carry ? `${carry}\n${piece.content}` : piece.content;
+    carry = "";
+
+    if (content.length < minChars) {
+      if (prev && prev.content.length + inline.length + 1 <= maxChars) {
+        prev.content += `\n${inline}`;
+      } else if (!prev) {
+        carry = inline;
+      } else {
+        merged.push({ section: piece.section, content });
+      }
+    } else {
+      merged.push({ section: piece.section, content });
+    }
+  }
+  if (carry) merged.push({ section: "General", content: carry });
+
+  return merged.map((c, index) => ({ ...c, index }));
 }

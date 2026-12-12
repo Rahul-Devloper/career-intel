@@ -1,8 +1,10 @@
 import { chunkDocument, type Chunk } from "./chunker";
+import { config } from "./config";
 import { getPool, toPgVector } from "./db";
 import { AppError } from "./errors";
 import { embedTexts } from "./gemini";
 import { logger } from "./logger";
+import { redactContactInfo } from "./parse";
 
 export type DocType = "resume" | "job";
 
@@ -30,7 +32,13 @@ export function textForEmbedding(docTitle: string, chunk: Chunk): string {
 
 export async function ingestDocument(input: IngestInput): Promise<IngestResult> {
   const started = Date.now();
-  const chunks = chunkDocument(input.text);
+  if (input.text.length < config.upload.minTextChars) {
+    throw new AppError(
+      `This looks too short to be a ${input.docType === "resume" ? "resume" : "job posting"} (under ${config.upload.minTextChars} characters).`,
+      422,
+    );
+  }
+  const chunks = chunkDocument(redactContactInfo(input.text));
   if (chunks.length === 0) {
     throw new AppError("No readable text found in this document.", 422);
   }

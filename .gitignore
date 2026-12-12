@@ -40,3 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# local-only test data (real resume / JDs) — never commit
+private/
+*.local.pdf

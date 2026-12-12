@@ -75,9 +75,23 @@ describe("splitLongText", () => {
 
 describe("chunkDocument", () => {
   it("tags every chunk with its section and a sequential index", () => {
-    const chunks = chunkDocument(RESUME);
+    const chunks = chunkDocument(RESUME, { minChars: 0 }); // isolate section tagging from tiny-chunk merging
     expect(chunks.map((c) => c.index)).toEqual(chunks.map((_, i) => i));
     expect(chunks.find((c) => c.content.includes("Redis"))?.section).toBe("Technical Skills");
+  });
+
+  it("folds tiny sections into the previous chunk instead of indexing them alone", () => {
+    const text = `Requirements\n${"Strong React and TypeScript experience. ".repeat(4)}\nEducation\nUG: Any Graduate`;
+    const chunks = chunkDocument(text);
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0].content).toContain("Education: UG: Any Graduate");
+  });
+
+  it("attaches a tiny leading piece to the next chunk", () => {
+    const text = `Job description\n\nRequirements\n${"Strong React and TypeScript experience. ".repeat(4)}`;
+    const chunks = chunkDocument(text);
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0].content.startsWith("General: Job description")).toBe(true);
   });
 
   it("returns nothing for empty input", () => {
