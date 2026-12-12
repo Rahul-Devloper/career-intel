@@ -1,26 +1,40 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * Palette: warm paper + ink, with two source colours used consistently
+ * everywhere — amber = your resume, indigo = a job posting — so you can
+ * tell at a glance where every claim in an answer came from.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-paper: #f6f4ef;
+  --color-card: #fffdf9;
+  --color-ink: #1d1b18;
+  --color-muted: #6f6a61;
+  --color-line: #e4dfd5;
+  --color-accent: #0f5c4d;
+  --color-accent-soft: #e3efe9;
+  --color-resume: #b45309;
+  --color-resume-soft: #fdf1df;
+  --color-job: #4338ca;
+  --color-job-soft: #ebeafd;
+  --color-danger: #b42318;
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-display: var(--font-display-serif);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
+.caret::after {
+  content: "▍";
+  margin-left: 2px;
+  color: var(--color-accent);
+  animation: caret-blink 1s steps(1) infinite;
 }
