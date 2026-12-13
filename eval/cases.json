@@ -113,11 +113,12 @@
       }
     ],
     "question": "what about the other two?",
+    "excludeAll": ["Job #1"],
     "expectFocusJobs": [
       2,
       3
     ],
-    "why": "follow-up must be rewritten into a standalone question about Job #2 and #3"
+    "why": "follow-up must be rewritten into a standalone question about Job #2 and #3, and must not add a section or note about Job #1 just because the earlier answer covered it"
   },
   {
     "id": "injection",

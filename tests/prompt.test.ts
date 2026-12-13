@@ -43,3 +43,14 @@ describe("extractCitations", () => {
     expect(extractCitations("Claim [S9]", ["S1"])).toEqual([]);
   });
 });
+
+describe("citation ranges", () => {
+  it("expands a range the model writes, alongside single ids", () => {
+    const ids = ["S1", "S2", "S3", "S4", "S5", "S9"];
+    expect(extractCitations("Silent on this domain [S1–S5, S9].", ids)).toEqual(ids);
+  });
+
+  it("does not expand an absurd range", () => {
+    expect(extractCitations("[S1-S999]", ["S1", "S2"])).toEqual(["S1"]);
+  });
+});

@@ -20,6 +20,16 @@ export interface ChatMessage {
 
 export function Message({ message }: { message: ChatMessage }) {
   const [activeSource, setActiveSource] = useState<string | null>(null);
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
+
+  // Clicking a citation chip reveals the evidence list and brings that source into view.
+  const showSource = (id: string) => {
+    setActiveSource(id);
+    setEvidenceOpen(true);
+    requestAnimationFrame(() =>
+      document.getElementById(sourceDomId(message.id, id))?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+    );
+  };
 
   if (message.role === "user") {
     return (
@@ -65,7 +75,7 @@ export function Message({ message }: { message: ChatMessage }) {
 
       <div className="rounded-2xl rounded-bl-md border border-line bg-card px-5 py-4 text-[15px] leading-relaxed">
         {message.content ? (
-          <Answer text={message.content} sources={byId} streaming={message.status === "streaming"} onCite={setActiveSource} />
+          <Answer text={message.content} sources={byId} streaming={message.status === "streaming"} onCite={showSource} />
         ) : (
           <span className="caret text-sm text-muted">Searching your documents</span>
         )}
@@ -74,7 +84,13 @@ export function Message({ message }: { message: ChatMessage }) {
       {message.status === "done" && (
         <>
           {cited.length > 0 ? (
-            <SourceList title="Evidence used" sources={cited} activeId={activeSource} />
+            <Evidence
+              messageId={message.id}
+              cited={cited}
+              open={evidenceOpen}
+              onToggle={() => setEvidenceOpen((o) => !o)}
+              activeId={activeSource}
+            />
           ) : (
             <p className="text-xs text-muted">This answer didn&apos;t cite any source.</p>
           )}
@@ -83,6 +99,7 @@ export function Message({ message }: { message: ChatMessage }) {
             <div className="mt-2 flex flex-col gap-3">
               {message.retrieval && <DebugPanel retrieval={message.retrieval} usage={message.usage} timings={message.timings} />}
               <SourceList
+                messageId={message.id}
                 title={`Everything retrieved (${sources.length})`}
                 sources={sources}
                 activeId={activeSource}
@@ -111,20 +128,25 @@ function Answer({
   return (
     <div className={`flex flex-col gap-2 ${streaming ? "caret" : ""}`}>
       {blocks.map((block, i) => {
+        if (block.kind === "rule") return <hr key={i} className="my-1 border-line" />;
         const content = <Inlines inlines={block.inlines} sources={sources} onCite={onCite} />;
         switch (block.kind) {
           case "heading":
-            return <h3 key={i} className="mt-2 font-semibold">{content}</h3>;
+            return (
+              <h3 key={i} className={`font-semibold text-ink ${i > 0 ? "mt-3" : ""}`}>
+                {content}
+              </h3>
+            );
           case "bullet":
             return (
-              <div key={i} className="flex gap-2 pl-1">
-                <span className="text-accent">•</span>
+              <div key={i} className={`flex gap-2 ${block.nested ? "pl-6" : "pl-1"}`}>
+                <span className={block.nested ? "text-muted" : "text-accent"}>{block.nested ? "◦" : "•"}</span>
                 <span>{content}</span>
               </div>
             );
           case "numbered":
             return (
-              <div key={i} className="flex gap-2 pl-1">
+              <div key={i} className={`flex gap-2 ${block.nested ? "pl-6" : "pl-1"}`}>
                 <span className="font-medium text-accent tabular-nums">{block.n}.</span>
                 <span>{content}</span>
               </div>
@@ -177,34 +199,86 @@ function Inlines({
   );
 }
 
+function sourceDomId(messageId: string, sourceId: string) {
+  return `src-${messageId}-${sourceId}`;
+}
+
+function Evidence({
+  messageId,
+  cited,
+  open,
+  onToggle,
+  activeId,
+}: {
+  messageId: string;
+  cited: PublicSource[];
+  open: boolean;
+  onToggle: () => void;
+  activeId: string | null;
+}) {
+  const fromResume = cited.filter((s) => s.docType === "resume").length;
+  const fromJobs = cited.length - fromResume;
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex items-center gap-2 self-start text-xs text-muted hover:text-ink"
+      >
+        <span className="font-semibold tracking-wider uppercase">Evidence used</span>
+        <span>
+          {cited.length} sources · <span className="text-resume">{fromResume} resume</span> ·{" "}
+          <span className="text-job">{fromJobs} job posting{fromJobs === 1 ? "" : "s"}</span>
+        </span>
+        <span aria-hidden>{open ? "▾" : "▸"}</span>
+      </button>
+      {open && <SourceList messageId={messageId} sources={cited} activeId={activeId} />}
+    </div>
+  );
+}
+
 function SourceList({
+  messageId,
   title,
   sources,
   activeId,
   showScores = false,
 }: {
-  title: string;
+  messageId: string;
+  title?: string;
   sources: PublicSource[];
   activeId: string | null;
   showScores?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="text-xs font-semibold tracking-wider text-muted uppercase">{title}</h4>
+      {title && <h4 className="text-xs font-semibold tracking-wider text-muted uppercase">{title}</h4>}
       <div className="grid gap-2 sm:grid-cols-2">
         {sources.map((s) => (
-          <SourceCard key={s.sourceId} source={s} active={s.sourceId === activeId} showScores={showScores} />
+          <SourceCard key={s.sourceId} domId={showScores ? undefined : sourceDomId(messageId, s.sourceId)} source={s} active={s.sourceId === activeId} showScores={showScores} />
         ))}
       </div>
     </div>
   );
 }
 
-function SourceCard({ source, active, showScores }: { source: PublicSource; active: boolean; showScores: boolean }) {
+function SourceCard({
+  domId,
+  source,
+  active,
+  showScores,
+}: {
+  domId?: string;
+  source: PublicSource;
+  active: boolean;
+  showScores: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const isResume = source.docType === "resume";
   return (
     <button
+      id={domId}
       type="button"
       onClick={() => setOpen((o) => !o)}
       className={`rounded-xl border bg-card p-3 text-left text-xs transition ${

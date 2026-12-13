@@ -53,7 +53,7 @@ export function DocumentPanel({ resume, jobDocs, jobs, loaded, selectedJobId, on
                       #{job.number}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{job.title}</span>
+                      <span className="line-clamp-2 text-sm leading-snug font-medium" title={job.title}>{job.title}</span>
                       <span className="block text-xs text-muted">
                         {doc?.chunkCount ?? 0} sections{selected ? " · focused" : ""}
                       </span>
