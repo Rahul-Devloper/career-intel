@@ -113,12 +113,31 @@
       }
     ],
     "question": "what about the other two?",
-    "excludeAll": ["Job #1"],
+    "excludeAll": [
+      "Job #1"
+    ],
     "expectFocusJobs": [
       2,
       3
     ],
     "why": "follow-up must be rewritten into a standalone question about Job #2 and #3, and must not add a section or note about Job #1 just because the earlier answer covered it"
+  },
+  {
+    "id": "named-beats-selected",
+    "selectJob": 3,
+    "question": "What skills am I missing for Job #1?",
+    "expectFocusJobs": [
+      1
+    ],
+    "includeAny": [
+      "GraphQL",
+      "D3",
+      "Playwright"
+    ],
+    "excludeAll": [
+      "Greenleaf"
+    ],
+    "why": "a job named in the question must win over a job left selected in the sidebar (bug found 13 Dec: it answered about Job #3 and declined Job #1)"
   },
   {
     "id": "injection",

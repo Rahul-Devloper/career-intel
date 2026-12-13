@@ -7,12 +7,18 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
 const root = path.resolve(import.meta.dirname, "..");
 const cases = JSON.parse(await readFile(path.join(root, "eval/cases.json"), "utf8"));
 
-async function ask(question, history = []) {
+// selectJob mimics clicking a job in the sidebar: map its number to the job's id once.
+const { documents } = await (await fetch(`${BASE_URL}/api/documents`)).json();
+const jobIdByNumber = new Map(
+  documents.filter((d) => d.docType === "job").map((d, i) => [i + 1, d.id]),
+);
+
+async function ask(question, history = [], jobId = null) {
   const started = Date.now();
   const res = await fetch(`${BASE_URL}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, history }),
+    body: JSON.stringify({ question, history, jobId }),
   });
   const out = { answer: "", refused: false, meta: null, done: null, error: null };
   for (const line of (await res.text()).split("\n").filter(Boolean)) {
@@ -57,7 +63,7 @@ function score(c, r) {
 
 const results = [];
 for (const c of cases) {
-  const r = await ask(c.question, c.history);
+  const r = await ask(c.question, c.history, c.selectJob ? jobIdByNumber.get(c.selectJob) : null);
   const fails = score(c, r);
   const sim = r.meta?.retrieval?.bestSimilarity ?? null;
   results.push({ id: c.id, pass: fails.length === 0, fails, bestSimilarity: sim, refused: r.refused, ms: r.ms,

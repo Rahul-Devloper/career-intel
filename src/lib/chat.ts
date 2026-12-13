@@ -1,7 +1,7 @@
 import { config } from "./config";
 import { getGemini } from "./gemini";
 import { condenseQuestion } from "./condense";
-import { hasResume, listJobs, resolveJobReferences } from "./jobs";
+import { chooseFocusJobs, hasResume, listJobs } from "./jobs";
 import { logger } from "./logger";
 import { buildUserPrompt, extractCitations, numberSources, SYSTEM_PROMPT, type NumberedSource } from "./prompt";
 import { retrieve } from "./retrieval";
@@ -41,8 +41,7 @@ export async function* answerQuestion(req: ChatRequest): AsyncGenerator<ChatEven
   const searchedFor = standalone !== req.question ? standalone : null;
 
   // A job picked in the UI wins; otherwise look for "Job #2" etc. in the (rewritten) question
-  const picked = req.jobId ? jobs.filter((j) => j.id === req.jobId) : [];
-  const focusJobs = picked.length ? picked : resolveJobReferences(standalone, jobs);
+  const focusJobs = chooseFocusJobs(standalone, jobs, req.jobId);
   const jobScope = (focusJobs.length ? focusJobs : jobs).map((j) => j.id);
 
   const retrieval = await retrieve(standalone, jobScope);

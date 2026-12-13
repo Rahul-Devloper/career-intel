@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveJobReferences, type JobRef } from "@/lib/jobs";
+import { chooseFocusJobs, resolveJobReferences, type JobRef } from "@/lib/jobs";
 
 const jobs: JobRef[] = [
   { id: "1", title: "Frontend Dev @ Acme", number: 1 },
@@ -28,5 +28,21 @@ describe("resolveJobReferences", () => {
 
   it("returns nothing when no job is referenced", () => {
     expect(ids("What skills am I missing?")).toEqual([]);
+  });
+});
+
+describe("chooseFocusJobs", () => {
+  const selected = jobs[2].id;
+
+  it("lets a job named in the question win over the sidebar selection", () => {
+    expect(chooseFocusJobs("What skills am I missing for Job #1?", jobs, selected).map((j) => j.number)).toEqual([1]);
+  });
+
+  it("uses the sidebar selection when the question names no job", () => {
+    expect(chooseFocusJobs("What skills am I missing?", jobs, selected).map((j) => j.number)).toEqual([3]);
+  });
+
+  it("returns no focus (all jobs) when there is neither", () => {
+    expect(chooseFocusJobs("Which job fits me best?", jobs, null)).toEqual([]);
   });
 });

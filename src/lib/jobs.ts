@@ -30,3 +30,14 @@ export function resolveJobReferences(question: string, jobs: JobRef[]): JobRef[]
     (j) => numbers.has(j.number) || (j.title.length >= 3 && q.includes(j.title.toLowerCase())),
   );
 }
+
+/**
+ * Which jobs a question is about. A job named in the question ("Job #1") wins over the job
+ * selected in the sidebar: the user typed it just now, while the selection may be left over
+ * from earlier. The selection applies when the question names no job; neither means all jobs.
+ */
+export function chooseFocusJobs(question: string, jobs: JobRef[], selectedJobId?: string | null): JobRef[] {
+  const named = resolveJobReferences(question, jobs);
+  if (named.length) return named;
+  return selectedJobId ? jobs.filter((j) => j.id === selectedJobId) : [];
+}

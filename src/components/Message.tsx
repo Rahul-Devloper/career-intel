@@ -228,7 +228,7 @@ function Evidence({
       >
         <span className="font-semibold tracking-wider uppercase">Evidence used</span>
         <span>
-          {cited.length} sources · <span className="text-resume">{fromResume} resume</span> ·{" "}
+          {cited.length} source{cited.length === 1 ? "" : "s"} · <span className="text-resume">{fromResume} resume</span> ·{" "}
           <span className="text-job">{fromJobs} job posting{fromJobs === 1 ? "" : "s"}</span>
         </span>
         <span aria-hidden>{open ? "▾" : "▸"}</span>
