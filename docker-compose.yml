@@ -18,5 +18,21 @@ services:
       timeout: 3s
       retries: 10
 
+  app:
+    build: .
+    container_name: career-intel-app
+    # GEMINI_API_KEY comes from the same .env.local used for local dev
+    env_file:
+      - .env.local
+    environment:
+      # inside the compose network the database is reachable as "db", not localhost
+      DATABASE_URL: postgres://career:career@db:5432/career_intel
+      LOG_LEVEL: info
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db-data:

@@ -52,7 +52,7 @@ export function buildUserPrompt(
       : "The resume sources below are only the most relevant PARTS of the resume, not all of it.";
   const jobList = allJobs.map((j) => `Job #${j.number}: ${j.title}`).join("\n") || "(none uploaded)";
   const focus = focusJobs.length
-    ? `The question is about ${focusJobs.map((j) => `Job #${j.number} (${j.title})`).join(", ")}. Only job sources from those postings were retrieved.`
+    ? `The question is about ${focusJobs.map((j) => `Job #${j.number} (${j.title})`).join(", ")} only. Only job sources from those postings were retrieved. Do not discuss the other jobs.`
     : "The question may involve any of the uploaded jobs.";
   const interpreted = searchedFor && searchedFor !== question ? `\n(Interpreted from the conversation as: ${searchedFor})` : "";
 

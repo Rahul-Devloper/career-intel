@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { z } from "zod";
 import { getPool } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -13,6 +14,8 @@ const uploadSchema = z.object({
 
 /** List uploaded documents with their chunk counts. */
 export async function GET() {
+  // Always run at request time — never prerender a DB read at build time
+  await connection();
   try {
     const { rows } = await getPool().query(
       `SELECT d.id, d.doc_type AS "docType", d.title, d.filename, d.created_at AS "createdAt",

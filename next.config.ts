@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Self-contained server bundle for the Docker image (no full node_modules needed at runtime)
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

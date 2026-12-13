@@ -44,3 +44,4 @@ next-env.d.ts
 # local-only test data (real resume / JDs) — never commit
 private/
 *.local.pdf
+eval/results/
