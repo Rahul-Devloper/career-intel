@@ -13,6 +13,8 @@ it instead of trusting it.
 | ![Follow-up rewritten into a standalone question](docs/screenshots/follow-up.png) | ![“Why this answer?” retrieval debug panel](docs/screenshots/debug.png) |
 | ![Off-topic question refused before calling the LLM](docs/screenshots/refusal.png) | |
 
+**Video walkthrough (3 min):** [docs/demo.mp4](docs/demo.mp4)
+
 ---
 
 ## Quick start
@@ -112,6 +114,7 @@ CLAUDE.md          my rules for AI coding assistants in this repo
 - **Auth and tenant-based data.** Right now there are no users. Every document lives in one shared store, so the first step would be auth, with all data keyed by a tenant id.
 - **Moving off the Gemini free tier.** As traffic grows, the free tier would be the first thing to break because of rate limits. A free tier should be avoided in production.
 - **Scaling the app horizontally.** More traffic means running more instances of the app, otherwise it might crash. The app server doesn't hold any state, so this is straightforward.
+- **Deploying on AWS.** I'd run the app's Docker image on AWS ECS, because it's easy to start with for a small app. Lambda is also an option: you only pay for what you use, which suits a small amount of data like this. The database would go on AWS RDS. The Gemini key would live in the environment variables of wherever the app is deployed.
 - **HNSW → IVFFlat on large data.** HNSW uses more memory and RAM. With large data and a tight RAM budget, answers would start taking a long time, so IVFFlat would be preferred there.
 
 ## RAG / LLM approach & decisions
@@ -128,6 +131,13 @@ CLAUDE.md          my rules for AI coding assistants in this repo
 **The threshold (0.55).** I fixed it based on evals and testing. On-topic questions score from around 0.618 up, and off-topic ones at most around 0.51, so I set it to 0.55, in between. I started at 0.5 before the first commit, then changed it to 0.55.
 
 **Prompt injection.** All document data is wrapped inside XML tags and escaped, and never goes into the system prompt, so a document can't inject instructions. One of the sample jobs (Job #3) has an injection line planted in it to test this.
+
+**Choices considered.** For the LLM and embeddings I considered OpenAI, but Gemini won because its embeddings work well and the free tier is good. For the vector database, I didn't consider a separate one; pgvector in Postgres was enough (see [Key technical decisions](#key-technical-decisions)).
+
+**Observability.**
+- Every question logs its similarity scores, token counts and timings as structured pino logs.
+- The "Why this answer?" panel shows which chunks were used and how they scored.
+- `/api/health` checks that the app and the database are up.
 
 **Personal data.** Emails and phone numbers are redacted to `[email]` and `[phone]` when a document is uploaded, before anything is sent to Gemini or stored.
 
@@ -173,11 +183,23 @@ must/must not appear, expected job scope, citations present).
 - **Logs and validation.** Logs are used to catch errors, and zod checks the shape of the data at the input level, so bad input is rejected before it reaches the logic.
 - **Fresh-clone check.** I cloned the repo separately and checked that everything runs without errors.
 
+**Skipped:**
+- No CI pipeline. Tests, lint and the eval are run by hand.
+- No end-to-end UI tests. The unit tests cover the pure logic only.
+- No auth and no rate limiting.
+
 ## How I used AI tools
 
-AI did the coding work. I did the reviews, plus the logic and business-logic checks. The rules I gave it are in `CLAUDE.md`.
+AI did the coding work. I did the reviews, plus the logic and business-logic checks. The rules I gave it are in `CLAUDE.md`. To make sure the code is the way I want it, I review it and check the logic behind it.
 
 AI got things wrong on the follow-up answers and on some state data. I caught these by using the app.
+
+**My do's and don'ts:**
+- **Do** test the running app yourself. That's how I caught a question about Job #1 being answered about Job #3, because Job #3 was selected in the sidebar.
+- **Do** write the rules down for the AI in `CLAUDE.md`, so every session follows them.
+- **Do** keep an eval, so a change in the AI's behaviour shows up.
+- **Don't** trust the comments it writes. They went out of date in `chat.ts`.
+- **Don't** let it add libraries without asking.
 
 ## What I'd do differently with more time
 
