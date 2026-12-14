@@ -9,7 +9,7 @@ import type { ChatEvent, HistoryTurn, PublicSource, RetrievalDebug, Timings, Usa
 
 export interface ChatRequest {
   question: string;
-  /** job picked in the UI; overrides anything parsed from the question */
+  /** job selected in the sidebar; used when the question itself names no job */
   jobId?: string | null;
   history?: HistoryTurn[];
 }
@@ -40,7 +40,7 @@ export async function* answerQuestion(req: ChatRequest): AsyncGenerator<ChatEven
   const standalone = await condenseQuestion(req.question, history, jobs);
   const searchedFor = standalone !== req.question ? standalone : null;
 
-  // A job picked in the UI wins; otherwise look for "Job #2" etc. in the (rewritten) question
+  // A job named in the (rewritten) question wins; otherwise the sidebar selection; otherwise all jobs
   const focusJobs = chooseFocusJobs(standalone, jobs, req.jobId);
   const jobScope = (focusJobs.length ? focusJobs : jobs).map((j) => j.id);
 
